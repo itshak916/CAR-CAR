@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מפענח קודי תקלה לרכב</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef0f2;--p:#fff;--ink:#1c2329;--m:#66717a;--l:#d5dade;--ac:#1f4e79;--u4:#b3261e;--u3:#c45a00;--u2:#9a7b00;--u1:#2e7d32}
+@media(prefers-color-scheme:dark){:root{--bg:#14181c;--p:#1d2328;--ink:#e8ecef;--m:#97a3ac;--l:#323b42;--ac:#7fb2e0;--u4:#ff8a80;--u3:#ffab5e;--u2:#e6c84c;--u1:#7fd484}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Noto Sans Hebrew",Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.w{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--m);margin:0 0 4px}
+select,input,textarea,button{font:inherit;color:var(--ink)}
+select,input,textarea{width:100%;padding:10px;border:1px solid var(--l);border-radius:8px;background:var(--p)}
+input#codes{font-size:20px;letter-spacing:1px;direction:ltr;text-align:left;text-transform:uppercase}
+button{padding:10px 16px;border-radius:8px;border:1px solid var(--l);background:var(--p);cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+@media(prefers-color-scheme:dark){button.p{color:#10202e}}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.res{border-inline-start:6px solid var(--l)}
+.res.u4{border-color:var(--u4)}.res.u3{border-color:var(--u3)}.res.u2{border-color:var(--u2)}.res.u1{border-color:var(--u1)}
+.code{font-size:24px;font-weight:700;direction:ltr;display:inline-block}
+.b{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor;margin-inline-start:8px}
+.b.u4{color:var(--u4)}.b.u3{color:var(--u3)}.b.u2{color:var(--u2)}.b.u1{color:var(--u1)}
+.res p{margin:8px 0 0;line-height:1.6}.k{color:var(--m);font-size:13px}
+.warn{font-size:13px;color:var(--m);line-height:1.6}
+details summary{cursor:pointer;font-weight:600}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:560px){.g{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>מפענח קודי תקלה לרכב</h1>
+
+<div class="card">
+  <label for="veh">רכב</label>
+  <select id="veh"></select>
+  <div class="row"><button id="addv">הוסף רכב</button></div>
+  <label for="codes" style="margin-top:12px">קוד תקלה (אפשר כמה, מופרדים ברווח)</label>
+  <input id="codes" placeholder="P0300 P0171" autocomplete="off" inputmode="text">
+  <div class="row"><button class="p" id="go">פענח</button><button id="clr">נקה</button></div>
+</div>
+
+<div id="out"></div>
+
+<div class="card">
+  <details>
+    <summary>הוספת קוד או הערה משלי</summary>
+    <div class="g">
+      <div><label for="nc">קוד</label><input id="nc" style="direction:ltr;text-align:left;text-transform:uppercase" placeholder="P1234"></div>
+      <div><label for="nu">דחיפות</label><select id="nu"><option value="4">עצור – אל תמשיך לנסוע</option><option value="3">דחוף</option><option value="2" selected>בינוני</option><option value="1">נמוך</option></select></div>
+    </div>
+    <label for="nd" style="margin-top:8px">תיאור / הערה</label><textarea id="nd" rows="3"></textarea>
+    <label style="margin-top:8px"><input type="checkbox" id="nall" style="width:auto"> תקף לכל הרכבים (אחרת – רק לרכב שנבחר)</label>
+    <div class="row"><button class="p" id="ns">שמור</button></div>
+  </details>
+</div>
+
+<div class="card warn">
+  <b>רמות דחיפות:</b> אדום – עצור ואל תמשיך לנסוע · כתום – לטפל בימים הקרובים · צהוב – לטפל בשבועות הקרובים · ירוק – לא מסוכן, אך כדאי לתקן.<br>
+  המידע כללי ואינו תחליף לאבחון מוסך. נורת Check Engine מהבהבת, התחממות, או נורת לחץ שמן דולקת – עצור מיד.
+</div>
+</div>
+
+<script>
+const UL={4:'עצור – אל תמשיך לנסוע',3:'דחוף – ימים הקרובים',2:'בינוני – שבועות הקרובים',1:'נמוך – לא מסוכן'};
+const ADV={
+sensor:'בדוק מחבר וחיווט של החיישן; אם תקינים – נקה או החלף את החיישן.',
+misfire:'בדוק מצתים, סלילי הצתה, מזרקים ודליפות ואקום. נסיעה ממושכת עם פיספוסים פוגעת בקטליזטור.',
+fuel:'בדוק לחץ דלק, מסנן דלק, משאבת דלק ומזרקים.',
+mix:'בדוק דליפות אוויר בסעפת, חיישן MAF וחיישני חמצן, ולחץ דלק.',
+evap:'התחל במכסה הדלק (סגור היטב?) ובצינורות אדי הדלק.',
+cat:'בדוק חיישני חמצן ודליפות פליטה לפני החלפת קטליזטור.',
+cool:'בדוק מפלס נוזל קירור, מאוורר, תרמוסטט וחיישן טמפרטורה.',
+trans:'בדוק מפלס ומצב שמן תיבת הילוכים וחיווט; מומלץ מומחה תיבות.',
+elec:'בדוק מתח סוללה, אלטרנטור, הארקות ונתיכים.',
+ecu:'תקלה במחשב או בתקשורת בין יחידות – פנה לחשמלאי רכב.',
+cam:'בדוק מפלס ואיכות שמן, שסתום VVT וחיישן; חשוד גם בשרשרת תזמון.',
+turbo:'בדוק צינורות לחץ, וסת טורבו ודליפות אוויר.',
+egr:'נקה או בדוק שסתום EGR וצינורותיו.'
+};
+const L=[
+['P0011','תזמון גל זיזים (יניקה) מקדים מדי, בנק 1',3,'cam'],['P0012','תזמון גל זיזים (יניקה) מאחר מדי, בנק 1',3,'cam'],
+['P0016','אי-התאמה בין גל ארכובה לגל זיזים, בנק 1',3,'cam','לעיתים בגלל מתיחת שרשרת תזמון. אל תמשיך לנסוע זמן רב.'],
+['P0087','לחץ מסילת דלק נמוך מדי',3,'fuel'],['P0088','לחץ מסילת דלק גבוה מדי',3,'fuel'],
+['P0093','דליפת דלק גדולה במערכת',4,'fuel','סכנת שריפה – אל תמשיך לנסוע.'],
+['P0100','מעגל חיישן מסת אוויר (MAF)',2,'sensor'],['P0101','ביצועי חיישן MAF',2,'sensor'],['P0102','חיישן MAF – אות נמוך',2,'sensor'],['P0103','חיישן MAF – אות גבוה',2,'sensor'],
+['P0105','מעגל חיישן לחץ סעפת (MAP)',2,'sensor'],['P0106','ביצועי חיישן MAP',2,'sensor'],['P0107','חיישן MAP – אות נמוך',2,'sensor'],['P0108','חיישן MAP – אות גבוה',2,'sensor'],
+['P0110','מעגל חיישן טמפ\' אוויר יניקה',1,'sensor'],['P0112','חיישן טמפ\' אוויר יניקה – נמוך',1,'sensor'],['P0113','חיישן טמפ\' אוויר יניקה – גבוה',1,'sensor'],
+['P0115','מעגל חיישן טמפ\' נוזל קירור',2,'sensor','חיישן שגוי עלול למנוע הפעלת מאוורר ולגרום להתחממות.'],['P0117','חיישן טמפ\' נוזל קירור – נמוך',2,'sensor'],['P0118','חיישן טמפ\' נוזל קירור – גבוה',2,'sensor'],
+['P0120','מעגל חיישן מצערת (TPS)',3,'sensor','עלול לגרום למצב חירום (הספק מוגבל).'],['P0121','ביצועי חיישן מצערת',3,'sensor'],['P0122','חיישן מצערת – נמוך',3,'sensor'],['P0123','חיישן מצערת – גבוה',3,'sensor'],
+['P0125','טמפ\' נוזל קירור לא מספיקה למעבר למעגל סגור',2,'cool'],['P0128','תרמוסטט – טמפ\' מנוע נמוכה מהצפוי',2,'cool','בדרך כלל תרמוסטט תקוע פתוח; לא מסוכן בטווח הקצר.'],
+['P0170','תקלת תיקון דלק, בנק 1',2,'mix'],['P0171','תערובת רזה מדי, בנק 1',2,'mix','נפוץ: דליפת אוויר, MAF מלוכלך, לחץ דלק נמוך.'],['P0172','תערובת עשירה מדי, בנק 1',2,'mix','נפוץ: חיישן חמצן, מזרקים דולפים, מסנן אוויר סתום.'],
+['P0173','תקלת תיקון דלק, בנק 2',2,'mix'],['P0174','תערובת רזה מדי, בנק 2',2,'mix'],['P0175','תערובת עשירה מדי, בנק 2',2,'mix'],
+['P0190','מעגל חיישן לחץ מסילת דלק',3,'sensor'],['P0191','ביצועי חיישן לחץ מסילה',3,'sensor'],['P0192','חיישן לחץ מסילה – נמוך',3,'sensor'],['P0193','חיישן לחץ מסילה – גבוה',3,'sensor'],
+['P0200','מעגל מזרק',3,'fuel'],
+['P0217','התחממות יתר של המנוע',4,'cool','עצור, כבה מנוע והמתן. אל תפתח את מכסה הרדיאטור חם. סכנה לאטם ראש.'],
+['P0218','התחממות יתר של תיבת ההילוכים',4,'trans'],['P0219','מהירות מנוע גבוהה מדי',3,'ecu'],
+['P0230','מעגל בקרה של משאבת דלק',3,'fuel'],['P0231','מעגל משאבת דלק – נמוך',3,'fuel'],['P0232','מעגל משאבת דלק – גבוה',3,'fuel'],
+['P0234','לחץ טורבו גבוה מדי',3,'turbo'],['P0235','מעגל חיישן לחץ טורבו',2,'turbo'],['P0299','לחץ טורבו נמוך מדי',2,'turbo'],
+['P0300','פיספוסים אקראיים/מרובים',3,'misfire','אם נורת Check Engine מהבהבת – עצור והזמן גרר/בדיקה מיידית.'],
+['P0325','חיישן הקשה 1 – מעגל',2,'sensor'],['P0326','חיישן הקשה 1 – ביצועים',2,'sensor'],['P0327','חיישן הקשה 1 – נמוך',2,'sensor'],['P0328','חיישן הקשה 1 – גבוה',2,'sensor'],
+['P0335','מעגל חיישן גל ארכובה',3,'sensor','עלול לגרום לכיבוי מנוע או אי-התנעה.'],['P0336','ביצועי חיישן גל ארכובה',3,'sensor'],['P0337','חיישן גל ארכובה – נמוך',3,'sensor'],['P0338','חיישן גל ארכובה – גבוה',3,'sensor'],['P0339','חיישן גל ארכובה – לסירוגין',3,'sensor'],
+['P0340','מעגל חיישן גל זיזים',3,'sensor'],['P0341','ביצועי חיישן גל זיזים',3,'sensor'],['P0342','חיישן גל זיזים – נמוך',3,'sensor'],['P0343','חיישן גל זיזים – גבוה',3,'sensor'],['P0344','חיישן גל זיזים – לסירוגין',3,'sensor'],
+['P0400','זרימת EGR תקולה',2,'egr'],['P0401','זרימת EGR לא מספקת',2,'egr'],['P0402','זרימת EGR מוגזמת',2,'egr'],['P0403','מעגל שסתום EGR',2,'egr'],['P0404','ביצועי מעגל EGR',2,'egr'],
+['P0420','יעילות קטליזטור נמוכה, בנק 1',2,'cat','לרוב קטליזטור שחוק; בדוק קודם חיישני חמצן.'],['P0430','יעילות קטליזטור נמוכה, בנק 2',2,'cat'],
+['P0440','תקלה במערכת אדי דלק (EVAP)',1,'evap'],['P0441','זרימת שטיפה (Purge) לא תקינה',1,'evap'],['P0442','דליפה קטנה במערכת EVAP',1,'evap','לרוב מכסה דלק לא סגור היטב.'],['P0443','מעגל שסתום Purge',1,'evap'],
+['P0446','מעגל שסתום אוורור EVAP',1,'evap'],['P0449','שסתום אוורור EVAP',1,'evap'],['P0455','דליפה גדולה במערכת EVAP',1,'evap','בדוק קודם שמכסה הדלק קיים וסגור.'],['P0456','דליפה קטנה מאוד במערכת EVAP',1,'evap'],['P0457','מכסה דלק רופף או חסר',1,'evap'],
+['P0460','מעגל חיישן מפלס דלק',1,'sensor','ייתכן שמחוון הדלק לא מדויק.'],
+['P0480','מעגל מאוורר קירור 1',3,'cool','חוסר מאוורר = סכנת התחממות בפקקים.'],['P0481','מעגל מאוורר קירור 2',3,'cool'],['P0483','בדיקת תקינות מאוורר קירור',3,'cool'],
+['P0500','חיישן מהירות רכב',2,'sensor'],['P0501','ביצועי חיישן מהירות',2,'sensor'],['P0505','תקלה בבקרת סרק',2,'ecu'],['P0506','סל"ד סרק נמוך מהצפוי',1,'ecu','לרוב גוף מצערת מלוכלך או דליפת אוויר.'],['P0507','סל"ד סרק גבוה מהצפוי',1,'ecu','לרוב גוף מצערת מלוכלך או דליפת אוויר.'],
+['P0520','מעגל חיישן לחץ שמן',3,'sensor','בדוק מפלס שמן לפני המשך נסיעה.'],['P0522','חיישן לחץ שמן – נמוך',3,'sensor','בדוק מפלס שמן לפני המשך נסיעה.'],
+['P0524','לחץ שמן מנוע נמוך מדי',4,'cam','כבה מנוע מיד ובדוק מפלס שמן. אל תמשיך לנסוע.'],
+['P0562','מתח מערכת נמוך',3,'elec','בדוק סוללה ואלטרנטור.'],['P0563','מתח מערכת גבוה',3,'elec'],['P0571','מתג בלם – מעגל',3,'elec','בדוק שאורות הבלימה פועלים.'],
+['P0600','תקשורת טורית עם המחשב',2,'ecu'],['P0601','זיכרון מחשב המנוע – שגיאה',3,'ecu'],['P0606','תקלה במעבד מחשב המנוע',3,'ecu'],['P0620','מעגל בקרת אלטרנטור',3,'elec'],
+['P0627','מעגל בקרת משאבת דלק – פתוח',3,'fuel'],['P0633','מפתח הנעה (אימובילייזר) לא מתוכנת',3,'ecu','עלול למנוע התנעה.'],
+['P0650','מעגל נורת תקלה (MIL)',2,'elec'],['P0685','ממסר מחשב המנוע – מעגל פתוח',3,'elec'],
+['P0671','מעגל מצת להט (גליל 1)',2,'elec','דיזל: קושי בהתנעה בקור.'],['P0672','מעגל מצת להט (גליל 2)',2,'elec'],['P0673','מעגל מצת להט (גליל 3)',2,'elec'],['P0674','מעגל מצת להט (גליל 4)',2,'elec'],
+['P0700','תקלה במערכת בקרת התיבה',3,'trans','קוד כללי – יש לקרוא את קודי התיבה עצמה.'],['P0705','מעגל חיישן מצב הילוך (PRNDL)',3,'trans'],
+['P0715','חיישן מהירות כניסה/טורבינה בתיבה',3,'trans'],['P0720','חיישן מהירות יציאה בתיבה',3,'trans'],
+['P0730','יחס הילוכים שגוי',3,'trans'],['P0740','מעגל מצמד ממיר מומנט',3,'trans'],['P0741','מצמד ממיר מומנט – ביצועים',3,'trans'],
+['P0750','סולנואיד החלפה A',3,'trans'],['P0755','סולנואיד החלפה B',3,'trans'],['P0780','תקלת החלפת הילוך',3,'trans'],['P0850','מתג חניה/ניוטרל',2,'trans'],
+['P2002','יעילות מסנן חלקיקים (DPF)',2,'cat'],['P2263','ביצועי מערכת טורבו',2,'turbo'],['P2463','הצטברות פיח ב-DPF',3,'cat','דיזל: נסיעה בכביש מהיר עשויה להצית ניקוי; אחרת פנה למוסך.'],
+['P2096','תיקון דלק אחרי קטליזטור – רזה',2,'mix'],['P2097','תיקון דלק אחרי קטליזטור – עשיר',2,'mix'],
+['P2101','מנוע מצערת חשמלית – מעגל',3,'sensor'],['P2106','מצערת במצב הספק מוגבל',3,'sensor','הרכב במצב חירום.'],['P2119','ביצועי גוף מצערת',3,'sensor'],
+['P2122','חיישן דוושת גז D – נמוך',3,'sensor'],['P2123','חיישן דוושת גז D – גבוה',3,'sensor'],['P2127','חיישן דוושת גז E – נמוך',3,'sensor'],['P2128','חיישן דוושת גז E – גבוה',3,'sensor'],['P2135','חוסר התאמה בין חיישני מצערת',3,'sensor'],
+['P2187','תערובת רזה בסרק, בנק 1',2,'mix'],['P2188','תערובת עשירה בסרק, בנק 1',2,'mix'],['P2279','דליפת אוויר במערכת היניקה',2,'mix'],
+['P2503','מתח טעינה נמוך',3,'elec'],['P2504','מתח טעינה גבוה',3,'elec'],
+['U0001','תקלה בפס תקשורת CAN',3,'ecu'],['U0073','פס תקשורת A כבוי',3,'ecu'],['U0100','אובדן תקשורת עם מחשב המנוע',3,'ecu','בדוק קודם סוללה, הארקות ונתיכים.'],
+['U0101','אובדן תקשורת עם מחשב התיבה',3,'ecu'],['U0121','אובדן תקשורת עם מערכת ABS',3,'ecu'],['U0140','אובדן תקשורת עם מחשב הגוף',2,'ecu'],['U0151','אובדן תקשורת עם מחשב כריות אוויר',3,'ecu','כריות האוויר עלולות לא לפעול.'],['U0155','אובדן תקשורת עם לוח המחוונים',2,'ecu'],
+['B0001','בקרת פריסת כרית אוויר נהג',3,'ecu','תקלה במערכת בטיחות – יש לטפל לפני נסיעה רגילה.']
+];
+const DB={};
+L.forEach(([c,d,u,t,n])=>DB[c]={d,u,t,n});
+// משפחות
+const O2N=['חיישן חמצן (למבדה)'];
+[['B1S1',130,'בנק 1, חיישן 1 (לפני קטליזטור)'],['B1S2',136,'בנק 1, חיישן 2 (אחרי קטליזטור)'],['B2S1',150,'בנק 2, חיישן 1'],['B2S2',156,'בנק 2, חיישן 2']].forEach(([_,b,nm])=>{
+  ['מעגל תקול','מתח נמוך','מתח גבוה','תגובה איטית','אין פעילות','מעגל חימום'].forEach((s,i)=>{DB['P0'+(b+i)]={d:'חיישן חמצן – '+s+', '+nm,u:2,t:'sensor'};});
+});
+for(let i=1;i<=8;i++){
+  DB['P030'+i]={d:'פיספוס בגליל '+i,u:3,t:'misfire',n:'אם נורת Check Engine מהבהבת – עצור. בדוק מצת וסליל של גליל '+i+'.'};
+  DB['P020'+i]={d:'מעגל מזרק גליל '+i,u:3,t:'fuel'};
+}
+'ABCDEFGH'.split('').forEach((a,i)=>{DB['P035'+(i+1)]={d:'סליל הצתה '+a+' – מעגל ראשוני/משני',u:3,t:'misfire'};});
+
+const SYS={P:'מנוע/תיבה',B:'מרכב (כריות אוויר, מזגן, מנעולים)',C:'שלדה (בלמים, היגוי, מתלים)',U:'תקשורת בין יחידות'};
+const PSUB={0:'דלק/אוויר ופליטה',1:'דלק/אוויר',2:'מזרקים',3:'הצתה/פיספוסים',4:'בקרת פליטה',5:'מהירות/סרק',6:'מחשב ויציאות',7:'תיבת הילוכים',8:'תיבת הילוכים',9:'תיבת הילוכים'};
+function fallback(c){
+  const s=SYS[c[0]],k=c[1];
+  let d=s+(c[0]==='P'?' – '+(PSUB[c[2]]||''):'');
+  let who=(k==='0'||k==='2')?'קוד גנרי (תקני)':(k==='1'?'קוד ייחודי ליצרן':'קוד מעורב');
+  let u=2,n='';
+  if(c[0]==='P'&&(c[2]==='3'||'789'.includes(c[2]))) u=3;
+  if(c[0]==='B') n=' אם הקוד קשור לכרית אוויר – טפל בדחיפות.';
+  if(k==='1') n+=' משמעות הקוד משתנה בין יצרנים; יש לבדוק במדריך השירות של הרכב. אפשר להוסיף את הפירוש למטה.';
+  return {d:'קוד לא במאגר – '+who+': תחום '+d,u,t:null,n:n.trim(),fb:true};
+}
+
+/* ---------- רכבים ---------- */
+const VEH={'מיצובישי':["אטראז' 2014",'לנסר 2010','אאוטלנדר 2012','ASX 2013','פאג\'רו 2010','קולט 2008','ספייס סטאר 2016'],
+'קיה':['קרנס 2012','פיקנטו 2012','ריו 2013','סיד 2012','ספורטז\' 2012','סורנטו 2012','סול 2013'],
+'יונדאי':['i10 2012','i20 2012','i25 2013','i30 2012','אלנטרה 2012','טוסון 2012','סנטה פה 2012'],
+'טויוטה':['קורולה 2012','יאריס 2013','אבנסיס 2010','קאמרי 2012','RAV4 2012','היילקס 2012'],
+'מזדה':['2 2012','3 2012','6 2012','CX-5 2013'],
+'סקודה':['אוקטביה 2012','פאביה 2012','ראפיד 2014','סופרב 2012','ייטי 2013'],
+'פולקסווגן':['גולף 2012','פולו 2012','פאסאט 2012','טיגואן 2012','קאדי 2012'],
+'פורד':['פוקוס 2012','פיאסטה 2012','קוגה 2013','מונדיאו 2012'],
+'רנו':['קליאו 2012','מגאן 2012','פלואנס 2012','קפצ\'ור 2014'],
+'סוזוקי':['סוויפט 2012','סלריו 2014','ספלאש 2012'],
+'ניסן':['מיקרה 2012','קשקאי 2012','ג\'וק 2013','אלמרה 2014'],
+'שברולט':['ספארק 2012','קרוז 2012','אוואו 2012'],
+'הונדה':['סיוויק 2012','ג\'אז 2012','CR-V 2012'],
+'סיטרואן / פיג\'ו':['C3 2012','C4 2012','208 2013','308 2012']};
+const $=id=>document.getElementById(id);
+const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let myV=st.get('veh',[]), mine=st.get('codes',{}), sel=st.get('sel','');
+function fillV(){
+  const s=$('veh'); s.innerHTML='';
+  const o=(v,t)=>{const e=document.createElement('option');e.value=v;e.textContent=t;return e};
+  s.append(o('','כללי – כל הרכבים'));
+  if(myV.length){const g=document.createElement('optgroup');g.label='הרכבים שלי';myV.forEach(v=>g.append(o(v,v)));s.append(g)}
+  Object.entries(VEH).forEach(([mk,ms])=>{const g=document.createElement('optgroup');g.label=mk;ms.forEach(m=>g.append(o(mk+' '+m,mk+' '+m)));s.append(g)});
+  s.value=sel; if(s.value!==sel){sel='';s.value=''}
+}
+$('veh').onchange=e=>{sel=e.target.value;st.set('sel',sel);if($('codes').value.trim())run()};
+$('addv').onclick=()=>{
+  const v=prompt('שם הרכב (יצרן, דגם, שנה):'); if(!v||!v.trim()) return;
+  myV.push(v.trim()); st.set('veh',myV); sel=v.trim(); st.set('sel',sel); fillV();
+};
+
+/* ---------- פענוח ---------- */
+function find(c){
+  const key=sel+'|'+c;
+  const base=DB[c], over=mine[key]||mine['*|'+c];
+  if(over){return {d:over.d||(base&&base.d)||'',u:+over.u||(base&&base.u)||2,t:base&&base.t,n:over.d&&base?(base.d+(base.n?' – '+base.n:'')):(base&&base.n)||'',mine:true,custom:over.d}}
+  return base||fallback(c);
+}
+function run(){
+  const found=[...new Set(($('codes').value.toUpperCase().match(/[PBCU][0-9A-F]{4}/g)||[]))];
+  const out=$('out'); out.innerHTML='';
+  if(!found.length){out.innerHTML='<div class="card warn">הקלידו קוד בפורמט כמו P0300 (אות ואחריה ארבע ספרות).</div>';return}
+  const items=found.map(c=>[c,find(c)]).sort((a,b)=>b[1].u-a[1].u);
+  items.forEach(([c,r])=>{
+    const d=document.createElement('div'); d.className='card res u'+r.u;
+    const h=document.createElement('div');
+    const cs=document.createElement('span');cs.className='code';cs.textContent=c;
+    const b=document.createElement('span');b.className='b u'+r.u;b.textContent=UL[r.u];
+    h.append(cs,b); d.append(h);
+    const add=(txt,cls)=>{if(!txt)return;const p=document.createElement('p');if(cls)p.className=cls;p.textContent=txt;d.append(p)};
+    add(r.d);
+    if(r.mine&&sel) add('הערה לרכב '+sel,'k');
+    add(r.n);
+    if(r.t) add('בדיקה ראשונה: '+ADV[r.t],'k');
+    out.append(d);
+  });
+}
+$('go').onclick=run;
+$('codes').onkeydown=e=>{if(e.key==='Enter')run()};
+$('clr').onclick=()=>{$('codes').value='';$('out').innerHTML=''};
+$('ns').onclick=()=>{
+  const c=$('nc').value.toUpperCase().trim();
+  if(!/^[PBCU][0-9A-F]{4}$/.test(c)){alert('פורמט קוד לא תקין');return}
+  mine[($('nall').checked||!sel?'*':sel)+'|'+c]={d:$('nd').value.trim(),u:$('nu').value};
+  st.set('codes',mine); $('nd').value='';$('nc').value=''; alert('נשמר');
+  if($('codes').value.trim()) run();
+};
+fillV();
+</script>
+</body>
+</html>
